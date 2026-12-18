@@ -57,13 +57,10 @@ vault_grafana_password: <<INSERT_YOUR_GRAFANA_PASSWORD>>
 
 #### Download the 'random' exporter binary
 
-You will have to manually run `go` command to download & copy the [`random`](https://github.com/prometheus/client_golang/tree/master/examples/random) exporter binary to [`playbooks/files`](playbooks/files) directory.
-
-- The binary will be downloaded at `GOPATH` location. The value of `GOPATH` can be found by running `go env|grep GOPATH` command on your system.
+From the repository root, install the [`random`](https://github.com/prometheus/client_golang/tree/master/examples/random) exporter binary directly into [`playbooks/files`](playbooks/files):
 
 ```
-go get -u github.com/prometheus/client_golang/examples/random
-cp <GOPATH>/bin/random /path/to/demo-site/playbooks/files/
+GOBIN="$(pwd)/playbooks/files" go install github.com/prometheus/client_golang/examples/random@latest
 ```
 
 #### Run as usual Ansible playbook
