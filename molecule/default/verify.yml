@@ -1,0 +1,51 @@
+---
+- name: Verify opkssh
+  hosts: opkssh
+  gather_facts: false
+  tasks:
+    - name: Get opkssh version
+      ansible.builtin.command: opkssh --version
+      register: __opkssh_version_output
+      changed_when: false
+
+    - name: Check opkssh version
+      ansible.builtin.assert:
+        that: opkssh_version in __opkssh_version_output.stdout
+
+    - name: Read opkssh config
+      ansible.builtin.slurp:
+        src: "/etc/opk/{{ item }}"
+      loop:
+        - providers
+        - auth_id
+      register: __opkssh_config
+
+    - name: Get opkssh config permissions
+      ansible.builtin.stat:
+        path: "/etc/opk/{{ item }}"
+      loop:
+        - providers
+        - auth_id
+      register: __opkssh_config_stat
+
+    - name: Check opkssh config
+      ansible.builtin.assert:
+        that:
+          # opkssh refuses policy files with any other mode
+          - __opkssh_config_stat.results | map(attribute='stat.mode') | unique == ['0640']
+          - "'https://token.actions.githubusercontent.com github oidc' in __opkssh_config.results[0].content | b64decode"
+          - "'root repo:prometheus/demo-site:environment:production https://token.actions.githubusercontent.com' in __opkssh_config.results[1].content | b64decode"
+
+    # Same check sshd runs as AuthorizedKeysCommand
+    - name: Reject a key without an opkssh certificate
+      ansible.builtin.command: >-
+        runuser -u opksshuser --
+        opkssh verify root
+        AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+        ssh-ed25519
+      register: __opkssh_verify
+      changed_when: false
+      failed_when: >-
+        __opkssh_verify.rc == 0 or
+        'is not an SSH certificate' not in __opkssh_verify.stderr or
+        'permission denied' in __opkssh_verify.stdout + __opkssh_verify.stderr
