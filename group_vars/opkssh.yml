@@ -5,6 +5,7 @@ sshd_custom_options:
   - "AuthorizedKeysCommandUser opksshuser"
 
 # opkssh
+# renovate: datasource=github-releases depName=openpubkey/opkssh
 opkssh_version: "0.20.0"
 opkssh_release_url: "https://github.com/openpubkey/opkssh/releases/download/v{{ opkssh_version }}"
 opkssh_package: "opkssh_{{ opkssh_version }}_linux_{{ 'arm64' if ansible_facts.architecture == 'aarch64' else 'amd64' }}.deb"
