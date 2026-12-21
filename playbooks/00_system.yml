@@ -19,6 +19,19 @@
 - name: Configure base system
   hosts: all
   become: true
+  pre_tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+
+    # Grafana 13.1.1's deb postinst can't move plugins-bundled into place when
+    # the directory already exists, leaving the package half-configured.
+    - name: Remove plugins-bundled directory blocking the Grafana 13.1.1 postinst
+      ansible.builtin.file:
+        path: /var/lib/grafana/plugins-bundled
+        state: absent
+      when:
+        - "'grafana' in ansible_facts.packages"
+        - ansible_facts.packages.grafana[0].version is version('13.1.1', '==')
   roles:
     # - devsec.hardening.os_hardening
     - devsec.hardening.ssh_hardening
