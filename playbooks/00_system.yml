@@ -1,12 +1,20 @@
 ---
-- name: Install python
+- name: Bootstrap host
   hosts: all
   become: true
   gather_facts: false
   tasks:
-    - name: Install python
-      ansible.builtin.raw: "sleep 10 && apt-get update && apt-get install -y python3"
-      changed_when: false
+    - name: Ensure python is available
+      block:
+        - name: Check that modules can run
+          ansible.builtin.ping:
+      rescue:
+        - name: Install python
+          ansible.builtin.raw: "sleep 10 && apt-get update && apt-get install -y python3"
+          changed_when: true
+
+        - name: Check that modules can run now
+          ansible.builtin.ping:
 
 - name: Configure base system
   hosts: all
