@@ -1,0 +1,82 @@
+---
+- name: Install opkssh
+  hosts: opkssh
+  become: true
+  tasks:
+    - name: Create opkssh user
+      ansible.builtin.user:
+        name: opksshuser
+        system: true
+        create_home: false
+        shell: /sbin/nologin
+
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+
+    - name: Install opkssh package
+      when: >-
+        'opkssh' not in ansible_facts.packages or
+        ansible_facts.packages.opkssh[0].version is version(opkssh_version, '<')
+      block:
+        - name: Create temporary download directory
+          ansible.builtin.tempfile:
+            state: directory
+            suffix: opkssh
+          register: __opkssh_tmp
+
+        - name: Download opkssh package
+          ansible.builtin.get_url:
+            url: "{{ opkssh_release_url }}/{{ opkssh_package }}"
+            dest: "{{ __opkssh_tmp.path }}/{{ opkssh_package }}"
+            checksum: "sha256:{{ opkssh_release_url }}/checksums.txt"
+            mode: "0644"
+
+        - name: Install opkssh package
+          ansible.builtin.apt:
+            deb: "{{ __opkssh_tmp.path }}/{{ opkssh_package }}"
+      always:
+        - name: Remove temporary download directory
+          ansible.builtin.file:
+            path: "{{ __opkssh_tmp.path }}"
+            state: absent
+          when: __opkssh_tmp.path is defined
+
+    - name: Create opkssh config directory
+      ansible.builtin.file:
+        path: /etc/opk
+        state: directory
+        owner: root
+        group: opksshuser
+        mode: "0750"
+
+    - name: Configure opkssh providers
+      ansible.builtin.copy:
+        dest: /etc/opk/providers
+        content: |
+          {% for provider in opkssh_providers %}
+          {{ provider.issuer }} {{ provider.client_id }} {{ provider.expiration }}
+          {% endfor %}
+        owner: root
+        group: opksshuser
+        mode: "0640"
+
+    - name: Configure opkssh authorized identities
+      ansible.builtin.copy:
+        dest: /etc/opk/auth_id
+        content: |
+          {% for identity in opkssh_auth_ids %}
+          {{ identity.user }} {{ identity.principal }} {{ identity.issuer }}
+          {% endfor %}
+        owner: root
+        group: opksshuser
+        mode: "0640"
+
+    - name: Create opkssh log file
+      ansible.builtin.file:
+        path: /var/log/opkssh.log
+        state: touch
+        owner: root
+        group: opksshuser
+        mode: "0660"
+        access_time: preserve
+        modification_time: preserve

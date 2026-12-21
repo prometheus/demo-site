@@ -1,0 +1,18 @@
+---
+# devsec.hardening.ssh_hardening
+sshd_custom_options:
+  - "AuthorizedKeysCommand /usr/bin/opkssh verify %u %k %t"
+  - "AuthorizedKeysCommandUser opksshuser"
+
+# opkssh
+opkssh_version: "0.20.0"
+opkssh_release_url: "https://github.com/openpubkey/opkssh/releases/download/v{{ opkssh_version }}"
+opkssh_package: "opkssh_{{ opkssh_version }}_linux_{{ 'arm64' if ansible_facts.architecture == 'aarch64' else 'amd64' }}.deb"
+opkssh_providers:
+  - issuer: https://token.actions.githubusercontent.com
+    client_id: github
+    expiration: oidc
+opkssh_auth_ids:
+  - user: root
+    principal: "repo:prometheus/demo-site:environment:production"
+    issuer: https://token.actions.githubusercontent.com
