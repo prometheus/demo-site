@@ -1,12 +1,7 @@
-ansible-lint>=24.2.3
-ansible>=9.5.1
-docker
-git-lfs
-jmespath
-jmespath
-molecule>=24.2.1
-molecule-plugins[containers]
-molecule-plugins[docker]
-passlib
-pytest-testinfra
-selinux
+-r ../requirements.txt
+docker==7.2.0
+molecule==26.12.0
+molecule-plugins[containers,docker]==26.11.0
+passlib==1.9.6
+pytest-testinfra==10.2.2
+selinux==0.3.0

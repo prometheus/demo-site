@@ -1,4 +1,4 @@
-ansible>=5.1.0
-jmespath
-git-lfs
-ansible-lint
+ansible==15.1.0
+ansible-lint==26.11.1
+git-lfs==1.6
+jmespath==1.1.0
