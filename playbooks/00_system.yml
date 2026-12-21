@@ -8,12 +8,13 @@
       ansible.builtin.raw: "sleep 10 && apt-get update && apt-get install -y python3"
       changed_when: false
 
-- name: Apply security restrictions
+- name: Configure base system
   hosts: all
   become: true
   roles:
     # - devsec.hardening.os_hardening
     - devsec.hardening.ssh_hardening
+    - hifis.toolkit.unattended_upgrades
   tasks:
     - name: Set file descriptor limits
       community.general.pam_limits:
@@ -25,14 +26,8 @@
       loop:
         - soft
         - hard
-  vars:
-    ssh_permit_root_login: "without-password"
 
-- name: Configure systemd
-  hosts: all
-  become: true
-  tasks:
-    - name: Enbale CPU accounting
+    - name: Enable CPU accounting
       ansible.builtin.lineinfile:
         path: /etc/systemd/system.conf
         regexp: '^DefaultCPUAccounting=.*$'
@@ -42,16 +37,3 @@
     - name: Reload systemd
       ansible.builtin.systemd_service:
         daemon_reload: true
-
-- name: Configure automatic updates
-  hosts: all
-  become: true
-  roles:
-    - hifis.toolkit.unattended_upgrades
-  vars:
-    unattended_automatic_reboot: true
-    unattended_automatic_reboot_time: "02:00"
-    unattended_origins_patterns:
-      - 'origin=Debian,codename=${distro_codename},label=Debian-Security' # security updates
-      - 'o=Debian,codename=${distro_codename},label=Debian' # updates including non-security updates
-    unattended_syslog_enable: true
