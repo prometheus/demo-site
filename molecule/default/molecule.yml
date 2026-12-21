@@ -15,7 +15,6 @@ platforms:
       - exporters
       - web
     privileged: true
-    cgroup_parent: docker.slice
     command: /lib/systemd/systemd
 provisioner:
   name: ansible
