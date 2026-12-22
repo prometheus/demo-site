@@ -1,19 +1,41 @@
 ---
-- name: Install python
+- name: Bootstrap host
   hosts: all
   become: true
   gather_facts: false
   tasks:
-    - name: Install python
-      ansible.builtin.raw: "sleep 10 && apt-get update && apt-get install -y python3"
-      changed_when: false
+    - name: Ensure python is available
+      block:
+        - name: Check that modules can run
+          ansible.builtin.ping:
+      rescue:
+        - name: Install python
+          ansible.builtin.raw: "sleep 10 && apt-get update && apt-get install -y python3"
+          changed_when: true
 
-- name: Apply security restrictions
+        - name: Check that modules can run now
+          ansible.builtin.ping:
+
+- name: Configure base system
   hosts: all
   become: true
+  pre_tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+
+    # Grafana 13.1.1's deb postinst can't move plugins-bundled into place when
+    # the directory already exists, leaving the package half-configured.
+    - name: Remove plugins-bundled directory blocking the Grafana 13.1.1 postinst
+      ansible.builtin.file:
+        path: /var/lib/grafana/plugins-bundled
+        state: absent
+      when:
+        - "'grafana' in ansible_facts.packages"
+        - ansible_facts.packages.grafana[0].version is version('13.1.1', '==')
   roles:
     # - devsec.hardening.os_hardening
     - devsec.hardening.ssh_hardening
+    - hifis.toolkit.unattended_upgrades
   tasks:
     - name: Set file descriptor limits
       community.general.pam_limits:
@@ -25,14 +47,8 @@
       loop:
         - soft
         - hard
-  vars:
-    ssh_permit_root_login: "without-password"
 
-- name: Configure systemd
-  hosts: all
-  become: true
-  tasks:
-    - name: Enbale CPU accounting
+    - name: Enable CPU accounting
       ansible.builtin.lineinfile:
         path: /etc/systemd/system.conf
         regexp: '^DefaultCPUAccounting=.*$'
@@ -42,16 +58,3 @@
     - name: Reload systemd
       ansible.builtin.systemd_service:
         daemon_reload: true
-
-- name: Configure automatic updates
-  hosts: all
-  become: true
-  roles:
-    - hifis.toolkit.unattended_upgrades
-  vars:
-    unattended_automatic_reboot: true
-    unattended_automatic_reboot_time: "02:00"
-    unattended_origins_patterns:
-      - 'origin=Debian,codename=${distro_codename},label=Debian-Security' # security updates
-      - 'o=Debian,codename=${distro_codename},label=Debian' # updates including non-security updates
-    unattended_syslog_enable: true
