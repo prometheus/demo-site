@@ -3,5 +3,5 @@ docker==7.2.0
 molecule==26.12.0
 molecule-plugins[containers,docker]==26.11.0
 passlib==1.9.6
-pytest-testinfra==10.2.2
+pytest-testinfra==11.0.0
 selinux==0.3.0
