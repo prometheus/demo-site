@@ -16,6 +16,10 @@
         - name: Check that modules can run now
           ansible.builtin.ping:
 
+# Optional, only for hosts in the opkssh group
+- name: Install opkssh
+  ansible.builtin.import_playbook: opkssh.yml
+
 - name: Configure base system
   hosts: all
   become: true

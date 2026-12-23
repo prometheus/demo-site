@@ -14,6 +14,7 @@ platforms:
       - grafana
       - exporters
       - web
+      - opkssh
     privileged: true
     command: /lib/systemd/systemd
 provisioner:
@@ -21,6 +22,7 @@ provisioner:
   playbooks:
     prepare: prepare.yml
     converge: converge.yml
+    verify: verify.yml
   inventory:
     links:
       group_vars: ../../group_vars/
@@ -28,4 +30,4 @@ provisioner:
   env:
     ANSIBLE_ROLES_PATH: "../../roles"
 verifier:
-  name: testinfra
+  name: ansible
